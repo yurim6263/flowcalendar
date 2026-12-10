@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "flowcalendar"
-version = "1.0.0"
+version = "1.1.0"
 description = "Flow Calendar: local-first Windows desktop calendar (schedule, to-do, memo, optional AI)"
 readme = "README.md"
 license = {text = "MIT"}

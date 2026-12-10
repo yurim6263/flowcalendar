@@ -87,7 +87,7 @@ def test_dragging_a_chip_starts_a_drag_with_id_date_and_grabbed_day(window, monk
     QTest.mousePress(chip, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(10, 8))
     QTest.mouseMove(chip, QPoint(40, 40))
     QTest.mouseRelease(chip, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, QPoint(40, 40))
-    assert seen == [{"id": sid, "date": "2026-10-29", "press": "2026-10-29"}]
+    assert seen == [{"id": sid, "date": "2026-10-29", "press": "2026-10-29", "y": 8}]
     assert clicked == []  # 끌었다 놓은 것은 클릭(수정 팝업 열기)이 아니다
 
 
@@ -109,7 +109,7 @@ def test_dragging_a_multiday_bar_records_which_day_was_grabbed(window, monkeypat
     grab = QPoint(cell28.x() + cell28.width() // 2 - bar.x(), 8)  # 28일 칸 안쪽을 잡는다
     QTest.mousePress(bar, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, grab)
     QTest.mouseMove(bar, grab + QPoint(30, 30))
-    assert seen == [{"id": sid, "date": "2026-10-26", "press": "2026-10-28"}]
+    assert seen == [{"id": sid, "date": "2026-10-26", "press": "2026-10-28", "y": 8}]
 
 
 # ---- 놓기 ------------------------------------------------------------------------------

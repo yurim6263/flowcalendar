@@ -215,10 +215,10 @@ def test_menu_settings_item_requests_settings(controller):
     assert got == [1]
 
 
-def test_view_menu_month_only_enabled(controller):
+def test_view_menu_offers_month_week_day(controller):
     controller.window.open_view_menu(controller.window.view_btn)
     items = controller.window._menu.items
-    assert items["month"].isEnabled() and not items["week"].isEnabled() and not items["day"].isEnabled()
+    assert all(items[key].isEnabled() for key in ("month", "week", "day"))
     controller.window._menu.close()
 
 

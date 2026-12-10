@@ -1,7 +1,7 @@
 ; Flow Calendar 설치 파일 (Inno Setup 6). 만들기: packaging\build.ps1
 ; 버전을 올릴 때는 flowcalendar/__init__.py, pyproject.toml, packaging/version_info.txt 와 함께 바꾼다 (tests/test_packaging.py 가 확인한다).
 #define AppName "Flow Calendar"
-#define AppVersion "1.0.0"
+#define AppVersion "1.1.0"
 #define AppExe "FlowCalendar.exe"
 
 [Setup]

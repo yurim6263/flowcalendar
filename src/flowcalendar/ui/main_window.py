@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QPushButton,
     QSizeGrip,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -42,12 +43,18 @@ from flowcalendar.ui.briefing_card import BriefingCard
 from flowcalendar.ui.search_dialog import SearchDialog
 from flowcalendar.ui.overlay_menu import OverlayMenu
 from flowcalendar.ui.side_panel import MemoCard, QuickTodoCard
+from flowcalendar.ui.timeline_view import TimelineView, week_start
 from flowcalendar.ui.toast import UndoToast
 from flowcalendar.ui.widgets import DragBar, keyboard_focus_only
 from flowcalendar.services import desktop_widget
 
 
-HEADER_BUTTON_H = 32  # 머리글 버튼(이전·오늘·다음, AI, M, 메뉴)의 공통 높이
+HEADER_BUTTON_H = 32  # 머리글 버튼(이전·오늘·다음, AI, 보기, 메뉴)의 공통 높이
+VIEWS = {  # 보기: (머리글 글자, 이름, 이전/다음 설명의 단위)
+    "month": ("M", "월간 보기", "달"),
+    "week": ("W", "주간 보기", "주"),
+    "day": ("D", "일간 보기", "날"),
+}
 
 
 class MainWindow(QMainWindow):
@@ -90,6 +97,8 @@ class MainWindow(QMainWindow):
         self._geometry_timer.timeout.connect(self._emit_geometry)
         t = self.today()
         self.year, self.month = t.year, t.month
+        self.view = "month"
+        self.anchor = t  # 주간·일간에서 보고 있는 날
         self.setWindowTitle("Flow Calendar")
         self.resize(*self._default_size())
 
@@ -100,8 +109,8 @@ class MainWindow(QMainWindow):
         self.next_btn.setObjectName("nav")
         self.prev_btn.setToolTip("이전 달")
         self.next_btn.setToolTip("다음 달")
-        self.prev_btn.clicked.connect(lambda: self.shift_month(-1))
-        self.next_btn.clicked.connect(lambda: self.shift_month(1))
+        self.prev_btn.clicked.connect(lambda: self.shift(-1))
+        self.next_btn.clicked.connect(lambda: self.shift(1))
         self.today_btn.clicked.connect(self.go_today)
         self.title = QLabel()
         self.title.setObjectName("title")
@@ -115,7 +124,7 @@ class MainWindow(QMainWindow):
         header.addSpacing(24)
         header.addWidget(self.title)
         header.addStretch(1)
-        # M: 현재 보기(월간). Week/Day 는 Ver1.x 라서 누르면 보기 메뉴만 열린다.
+        # 현재 보기(M/W/D). 누르면 보기 메뉴가 열린다.
         self.view_btn = QPushButton("M")
         self.view_btn.setObjectName("headerBtn")
         self.view_btn.setToolTip("월간 보기")
@@ -156,7 +165,17 @@ class MainWindow(QMainWindow):
         grid_card.setObjectName("card")
         grid_layout = QVBoxLayout(grid_card)
         grid_layout.setContentsMargins(8, 4, 8, 8)
-        grid_layout.addWidget(self.grid)
+        self.timeline = TimelineView()
+        self.timeline.add_clicked.connect(self.on_add)
+        self.timeline.slot_clicked.connect(self.on_add_at)
+        self.timeline.occurrence_clicked.connect(self.on_edit)
+        self.timeline.overflow_clicked.connect(self.on_overflow)
+        self.timeline.todo_action.connect(self.on_todo_action)
+        self.timeline.occurrence_dropped.connect(self.on_occurrence_dropped)
+        self.views = QStackedWidget()
+        self.views.addWidget(self.grid)
+        self.views.addWidget(self.timeline)
+        grid_layout.addWidget(self.views)
 
         side = QVBoxLayout()
         side.setSpacing(16)
@@ -201,7 +220,57 @@ class MainWindow(QMainWindow):
     def today(self) -> date:
         return self._today or date.today()
 
-    # ---- 월 이동 / 갱신 ---------------------------------------------------
+    # ---- 보기 전환 / 이동 / 갱신 ---------------------------------------------
+
+    def set_view(self, view: str) -> None:
+        if view == self.view or view not in VIEWS:
+            return
+        t = self.today()
+        if self.view == "month":  # 이번 달을 보고 있었으면 오늘, 아니면 그 달의 1일에서 시작한다
+            self.anchor = t if (t.year, t.month) == (self.year, self.month) else date(self.year, self.month, 1)
+        elif view == "day" and week_start(self.anchor) == week_start(t):
+            self.anchor = t
+        if view == "month":
+            self.year, self.month = self.anchor.year, self.anchor.month
+        self.view = view
+        label, name, unit = VIEWS[view]
+        self.view_btn.setText(label)
+        self.view_btn.setToolTip(name)
+        self.prev_btn.setToolTip(f"이전 {unit}")
+        self.next_btn.setToolTip(f"다음 {unit}")
+        self.views.setCurrentWidget(self.grid if view == "month" else self.timeline)
+        self.refresh_calendar()
+        if view != "month":
+            self.timeline.scroll_to_start()
+
+    def shift(self, delta: int) -> None:
+        """이전/다음 버튼: 보고 있는 단위(달, 주, 날)만큼 옮긴다."""
+        if self.view == "month":
+            self.shift_month(delta)
+            return
+        self.anchor += timedelta(days=delta * (7 if self.view == "week" else 1))
+        self.refresh_calendar()
+
+    def show_date(self, day: date) -> None:
+        """지금 보기에서 그 날이 보이는 곳으로 간다."""
+        self.year, self.month, self.anchor = day.year, day.month, day
+        self.refresh_calendar()
+
+    def _title_text(self) -> str:
+        if self.view == "month":
+            return f"{self.year}년 {self.month}월"
+        if self.view == "day":
+            d = self.anchor
+            return f"{d.year}년 {d.month}월 {d.day}일 ({'월화수목금토일'[d.weekday()]})"
+        first = week_start(self.anchor)
+        last = first + timedelta(days=6)
+        end = f"{last.day}일"
+        if last.month != first.month:
+            end = f"{last.month}월 {end}"
+        if last.year != first.year:
+            end = f"{last.year}년 {end}"
+        return f"{first.year}년 {first.month}월 {first.day}일 – {end}"
+
 
     def shift_month(self, delta: int) -> None:
         index = self.year * 12 + (self.month - 1) + delta
@@ -209,16 +278,24 @@ class MainWindow(QMainWindow):
         self.refresh_calendar()
 
     def go_today(self) -> None:
-        t = self.today()
-        self.year, self.month = t.year, t.month
-        self.refresh_calendar()
+        self.show_date(self.today())
 
     def refresh_calendar(self) -> None:
-        start, end = self.grid.visible_range(self.year, self.month)
+        if self.view == "month":
+            start, end = self.grid.visible_range(self.year, self.month)
+        elif self.view == "week":
+            start = week_start(self.anchor)
+            end = start + timedelta(days=6)
+        else:
+            start = end = self.anchor
         occurrences = self.repo.list_occurrences(start, end)
         todos = self.todo_repo.list_daily(start, end)
-        self.grid.set_month(self.year, self.month, occurrences, self.today(), todos)
-        self.title.setText(f"{self.year}년 {self.month}월")
+        if self.view == "month":
+            self.grid.set_month(self.year, self.month, occurrences, self.today(), todos)
+        else:
+            days = [start + timedelta(days=i) for i in range((end - start).days + 1)]
+            self.timeline.set_days(days, occurrences, self.today(), todos)
+        self.title.setText(self._title_text())
 
     def refresh(self) -> None:
         """데이터가 바뀐 뒤 화면 전체(캘린더, Quick To-Do, 열려 있는 날짜 목록)를 다시 그린다."""
@@ -573,9 +650,9 @@ class MainWindow(QMainWindow):
 
     def open_view_menu(self, anchor: QWidget) -> None:
         menu = OverlayMenu(self)
-        menu.add_item("month", "● 월간 보기")
-        menu.add_item("week", "○ 주간 보기 (Ver1.x)", enabled=False)
-        menu.add_item("day", "○ 일간 보기 (Ver1.x)", enabled=False)
+        for view, (_, name, _unit) in VIEWS.items():
+            mark = "●" if view == self.view else "○"
+            menu.add_item(view, f"{mark} {name}", lambda v=view: self.set_view(v))
         self._menu = menu
         menu.popup_below(anchor)
 
@@ -593,6 +670,13 @@ class MainWindow(QMainWindow):
         elif chooser.choice == "todo":
             self._add_todo(day, initial_title)
 
+    def on_add_at(self, start: datetime) -> None:
+        """시간표의 빈 시간을 누르면 그 시각이 채워진 일정 입력창을 바로 연다."""
+        dialog = ScheduleDialog(self, day=start.date(), start=start.time())
+        if dialog.exec() == dialog.DialogCode.Accepted and dialog.action == "save":
+            self.repo.add(dialog.schedule())
+            self.refresh()
+
     # ---- 검색 ----------------------------------------------------------------------------
 
     def open_search(self) -> None:
@@ -607,13 +691,11 @@ class MainWindow(QMainWindow):
         """검색 결과로 이동한다: 일정은 그 달로 가서 수정 팝업, 할 일은 그 날 목록, 메모는 찾은 글을 고른 상태로."""
         if kind == "schedule":
             day = item.start_at.date()
-            self.year, self.month = day.year, day.month
-            self.refresh_calendar()
+            self.show_date(day)
             self.on_edit(Occurrence(item, day, item.start_at, item.end_at))
         elif kind == "todo":
             if item.day is not None:
-                self.year, self.month = item.day.year, item.day.month
-                self.refresh_calendar()
+                self.show_date(item.day)
                 self.on_overflow(item.day)
             else:
                 self._show_toast(f"Quick To-Do에 있어요 · {item.title}", None)
@@ -718,26 +800,28 @@ class MainWindow(QMainWindow):
 
     # ---- 끌어서 옮기기 / 복사 ----------------------------------------------------------------
 
-    def on_occurrence_dropped(self, schedule_id: int, occ_date: date, delta_days: int, copy: bool) -> None:
-        """일정을 다른 날로 끌어다 놓았다. 옮기기는 같은 일정의 날짜만 바꾸고, Ctrl 로 놓으면 복사본을 만든다.
+    def on_occurrence_dropped(self, schedule_id: int, occ_date: date, delta_days: int, copy: bool,
+                              delta_minutes: int = 0) -> None:
+        """일정을 다른 날(주간·일간에서는 다른 시각도)로 끌어다 놓았다. 옮기기는 같은 일정의 날짜만 바꾸고, Ctrl 로 놓으면 복사본을 만든다.
         반복 일정은 끈 회차 하나만 다루고(원래 자리에서는 빠진다), 5초 동안 되돌릴 수 있다."""
-        if delta_days == 0:
+        if delta_days == 0 and delta_minutes == 0:
             return
         schedule = self.repo.get(schedule_id)
         if schedule is None:
             return
-        shift = timedelta(days=delta_days)
+        shift = timedelta(days=delta_days, minutes=delta_minutes)
         old_start = datetime.combine(occ_date, schedule.start_at.time())
         new_start = old_start + shift
         new_end = new_start + (schedule.end_at - schedule.start_at) if schedule.end_at else None
         single = replace(schedule, id=None, start_at=new_start, end_at=new_end, recurrence=None, recurrence_until=None)
         recurring = schedule.recurrence is not None
         title = schedule.title if len(schedule.title) <= 14 else schedule.title[:13] + "…"
+        stamp = "%m/%d %H:%M" if delta_minutes else "%m/%d"
         try:
             if copy:
                 new_id = self.repo.add(single)
                 undo = lambda: self.repo.delete(new_id)  # noqa: E731
-                message = f"'{title}'을(를) {new_start:%m/%d}에 복사했어요"
+                message = f"'{title}'을(를) {new_start:{stamp}}에 복사했어요"
             elif recurring:
                 new_id = self.repo.update_occurrence(schedule_id, occ_date, single)
 
@@ -745,11 +829,11 @@ class MainWindow(QMainWindow):
                     self.repo.delete(new_id)
                     self.repo.restore_occurrence(schedule_id, occ_date)
 
-                message = f"'{title}' {old_start:%m/%d} → {new_start:%m/%d} (이 날짜만 옮김)"
+                message = f"'{title}' {old_start:{stamp}} → {new_start:{stamp}} (이 날짜만 옮김)"
             else:
                 self.repo.update(replace(single, id=schedule_id))
                 undo = lambda: self.repo.update(schedule)  # noqa: E731
-                message = f"'{title}' {old_start:%m/%d} → {new_start:%m/%d} 로 옮겼어요"
+                message = f"'{title}' {old_start:{stamp}} → {new_start:{stamp}} 로 옮겼어요"
         except ValueError as exc:
             self._show_toast(f"옮기지 못했어요: {exc}", None)
             return

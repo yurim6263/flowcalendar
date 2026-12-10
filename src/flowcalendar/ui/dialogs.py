@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 from PySide6.QtCore import QDate, QTime, Signal
 from PySide6.QtWidgets import (
@@ -169,7 +169,8 @@ class ScheduleDialog(BackdropDialog):
     """일정 생성 / 상세·수정·삭제 (SC-ADD-001 POPUP 2, SC-SCH-001)."""
 
     def __init__(self, parent=None, *, day: date | None = None, occurrence: Occurrence | None = None,
-                 draft: Schedule | None = None, initial_title: str = "", notice: str = ""):
+                 draft: Schedule | None = None, initial_title: str = "", notice: str = "",
+                 start: time | None = None):
         super().__init__(parent)
         self.occurrence = occurrence
         self.action: str | None = None  # "save" | "delete"
@@ -293,6 +294,9 @@ class ScheduleDialog(BackdropDialog):
             Occurrence(draft, draft.start_at.date(), draft.start_at, draft.end_at) if draft is not None else None
         )
         self._load(day, prefill)
+        if prefill is None and start is not None:  # 시간표의 빈 시간을 눌렀다: 그 시각부터 1시간
+            self.start_edit.setTime(QTime(start.hour, start.minute))
+            self.end_edit.setTime(QTime(start.hour + 1, start.minute) if start.hour < 23 else QTime(23, 59))
         if occurrence is None and initial_title and draft is None:
             self.title_edit.setText(initial_title)
         self._sync_enabled()

@@ -1,6 +1,6 @@
 # CAL-GUIDE-001 설치와 실행 방법
 
-Flow Calendar v1.0.0을 설치하고 쓰기까지의 순서입니다. 1~6장은 **쓰는 사람**, 7~8장은 **만드는 사람(개발자)** 용입니다.
+Flow Calendar v1.1.0을 설치하고 쓰기까지의 순서입니다. 1~6장은 **쓰는 사람**, 7~8장은 **만드는 사람(개발자)** 용입니다.
 
 ---
 
@@ -8,9 +8,9 @@ Flow Calendar v1.0.0을 설치하고 쓰기까지의 순서입니다. 1~6장은 
 
 > 설치 마법사 화면은 작성자가 화면으로 직접 확인하지 못하고(자동 설치로만 시험), Inno Setup의 표준 화면을 기준으로 썼습니다. 버튼·창 이름이 조금 다를 수 있으니 처음 설치해 보시고 다른 부분은 이 문서를 고쳐 주세요.
 
-**필요한 것**: Windows 10/11 (64비트), 설치 파일 `FlowCalendar-Setup-1.0.0.exe` (약 22MB). 관리자 권한은 필요 없습니다.
+**필요한 것**: Windows 10/11 (64비트), 설치 파일 `FlowCalendar-Setup-1.1.0.exe` (약 22MB). 관리자 권한은 필요 없습니다.
 
-1. 설치 파일(`FlowCalendar-Setup-1.0.0.exe`)을 내려받아 원하는 폴더(예: 다운로드)에 둡니다.
+1. 설치 파일(`FlowCalendar-Setup-1.1.0.exe`)을 내려받아 원하는 폴더(예: 다운로드)에 둡니다.
 2. 파일을 **더블클릭**합니다.
 3. 파란 창 **"Windows의 PC 보호"(SmartScreen)** 가 뜨면 아래처럼 합니다. 설치 파일에 디지털 서명이 없어서 나오는 정상 경고입니다.
    1. **추가 정보**를 누릅니다.
@@ -122,13 +122,13 @@ AI는 **키를 넣어야만** 화면에 나타납니다. 키가 없어도 나머
 3. 테스트를 돌립니다: `.venv\Scripts\python.exe -m pytest -q` (실제 AI를 호출하지 않고, 실제 키 저장소도 읽지 않습니다. 이 컴퓨터에서는 10분 넘게 걸릴 수 있습니다.)
 4. 설치 파일을 만들 준비(처음 한 번): `winget install JRSoftware.InnoSetup`
 5. 빌드: `powershell -File packaging\build.ps1`
-   - 아이콘 생성 → PyInstaller 실행 폴더(`dist\FlowCalendar`) → Inno Setup 설치 파일(`dist\FlowCalendar-Setup-1.0.0.exe`) 순서로 진행합니다.
+   - 아이콘 생성 → PyInstaller 실행 폴더(`dist\FlowCalendar`) → Inno Setup 설치 파일(`dist\FlowCalendar-Setup-1.1.0.exe`) 순서로 진행합니다.
    - 실행 폴더까지만: `powershell -File packaging\build.ps1 -NoInstaller`
 6. 성능 측정(선택): `.venv\Scripts\python.exe tools\measure_perf.py --exe dist\FlowCalendar\FlowCalendar.exe`
 7. **버전을 올릴 때는 4곳을 같이 고칩니다**: `src\flowcalendar\__init__.py`, `pyproject.toml`, `packaging\version_info.txt`, `packaging\flowcalendar.iss`(`AppVersion`). `tests\test_packaging.py`가 서로 같은지 확인해 줍니다.
 8. 설치 파일을 직접 시험하려면: 다른 폴더로 조용히 설치해 본 뒤 제거할 수 있습니다.
    ```powershell
-   dist\FlowCalendar-Setup-1.0.0.exe /VERYSILENT /CURRENTUSER /DIR="C:\Temp\fc-test" /TASKS=""
+   dist\FlowCalendar-Setup-1.1.0.exe /VERYSILENT /CURRENTUSER /DIR="C:\Temp\fc-test" /TASKS=""
    C:\Temp\fc-test\unins000.exe /VERYSILENT
    ```
    (제거 때 `Run` 키의 `FlowCalendar` 자동 실행 값도 같이 지워지니, 개발용 자동 실행을 쓰고 있다면 다시 켜 주세요.)

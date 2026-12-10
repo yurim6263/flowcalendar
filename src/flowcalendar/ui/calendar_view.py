@@ -70,7 +70,7 @@ class OccurrenceButton(QPushButton):
         press = self._press
         self._press, self._dragged = None, True
         payload = {"id": self.occ.schedule.id, "date": self.occ.date.isoformat(),
-                   "press": self._day_at(press).isoformat()}
+                   "press": self._day_at(press).isoformat(), "y": press.y()}
         mime = QMimeData()
         mime.setData(OCCURRENCE_MIME, json.dumps(payload).encode("utf-8"))
         drag = QDrag(self)
@@ -332,22 +332,24 @@ class CalendarGrid(QWidget):
 
     @staticmethod
     def plan_week(week: int, days: list[date], multiday: list[Occurrence]) -> list[Segment]:
-        """한 주 안에서 여러 날 일정의 막대를 줄(slot)에 배치한다. 먼저 시작한 것, 긴 것이 위로 간다."""
-        used: list[set[int]] = [set() for _ in range(7)]
+        """한 주 안에서 여러 날 일정의 막대를 줄(slot)에 배치한다. 먼저 시작한 것, 긴 것이 위로 간다.
+        일간 보기는 days 에 하루만 넣어 쓴다."""
+        end = len(days) - 1
+        used: list[set[int]] = [set() for _ in days]
         segments = []
         ordered = sorted(
-            (o for o in multiday if o.first_day <= days[6] and o.last_day >= days[0]),
+            (o for o in multiday if o.first_day <= days[end] and o.last_day >= days[0]),
             key=lambda o: (o.first_day, not o.all_day, -(o.last_day - o.first_day).days, o.title),
         )
         for occ in ordered:
             a = max((occ.first_day - days[0]).days, 0)
-            b = min((occ.last_day - days[0]).days, 6)
+            b = min((occ.last_day - days[0]).days, end)
             slot = 0
             while any(slot in used[c] for c in range(a, b + 1)):
                 slot += 1
             for c in range(a, b + 1):
                 used[c].add(slot)
-            segments.append(Segment(occ, week, a, b, slot, occ.first_day < days[0], occ.last_day > days[6]))
+            segments.append(Segment(occ, week, a, b, slot, occ.first_day < days[0], occ.last_day > days[end]))
         return segments
 
     def set_month(self, year: int, month: int, occurrences: list[Occurrence], today: date,

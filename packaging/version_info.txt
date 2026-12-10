@@ -3,8 +3,8 @@
 # packaging/flowcalendar.iss 와 함께 바꾼다 (tests/test_packaging.py 가 서로 같은지 확인한다).
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(1, 0, 0, 0),
-    prodvers=(1, 0, 0, 0),
+    filevers=(1, 1, 0, 0),
+    prodvers=(1, 1, 0, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -18,11 +18,11 @@ VSVersionInfo(
         '041204b0',
         [StringStruct('CompanyName', 'Flow Calendar'),
          StringStruct('FileDescription', 'Flow Calendar'),
-         StringStruct('FileVersion', '1.0.0'),
+         StringStruct('FileVersion', '1.1.0'),
          StringStruct('InternalName', 'FlowCalendar'),
          StringStruct('OriginalFilename', 'FlowCalendar.exe'),
          StringStruct('ProductName', 'Flow Calendar'),
-         StringStruct('ProductVersion', '1.0.0')])
+         StringStruct('ProductVersion', '1.1.0')])
     ]),
     VarFileInfo([VarStruct('Translation', [1042, 1200])])
   ]

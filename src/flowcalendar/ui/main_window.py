@@ -1,7 +1,7 @@
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 
-from PySide6.QtCore import QEvent, QRect, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QPoint, QRect, Qt, QTimer, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QFrame,
@@ -121,9 +121,11 @@ class MainWindow(QMainWindow):
         header.addWidget(self.prev_btn)
         header.addWidget(self.today_btn)
         header.addWidget(self.next_btn)
-        header.addSpacing(24)
-        header.addWidget(self.title)
         header.addStretch(1)
+        # 제목(년·월)은 레이아웃 밖에 두고 달력 카드의 가로 중앙에 맞춘다 (_center_title)
+        self.title.setParent(self.header_bar)
+        self.title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.title.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)  # 머리글 끌기가 막히지 않게
         # 현재 보기(M/W/D). 누르면 보기 메뉴가 열린다.
         self.view_btn = QPushButton("M")
         self.view_btn.setObjectName("headerBtn")
@@ -176,6 +178,9 @@ class MainWindow(QMainWindow):
         self.views.addWidget(self.grid)
         self.views.addWidget(self.timeline)
         grid_layout.addWidget(self.views)
+        self._grid_card = grid_card
+        grid_card.installEventFilter(self)
+        self.header_bar.installEventFilter(self)
 
         side = QVBoxLayout()
         side.setSpacing(16)
@@ -597,6 +602,20 @@ class MainWindow(QMainWindow):
             self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)
             self.show()
             self._pin()
+
+    def eventFilter(self, obj, event):
+        if obj in (getattr(self, "_grid_card", None), self.header_bar) and event.type() in (
+                QEvent.Type.Resize, QEvent.Type.Move, QEvent.Type.Show):
+            self._center_title()
+        return super().eventFilter(obj, event)
+
+    def _center_title(self) -> None:
+        """제목을 달력 카드의 가로 중앙, 머리글 세로 중앙에 놓는다."""
+        bar, card = self.header_bar, self._grid_card
+        left = bar.mapFromGlobal(card.mapToGlobal(QPoint(0, 0))).x()
+        hint = self.title.sizeHint()
+        self.title.setGeometry(left, (bar.height() - hint.height()) // 2, card.width(), hint.height())
+        self.title.raise_()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

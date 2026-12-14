@@ -1,7 +1,7 @@
 ; Flow Calendar 설치 파일 (Inno Setup 6). 만들기: packaging\build.ps1
 ; 버전을 올릴 때는 flowcalendar/__init__.py, pyproject.toml, packaging/version_info.txt 와 함께 바꾼다 (tests/test_packaging.py 가 확인한다).
 #define AppName "Flow Calendar"
-#define AppVersion "1.1.1"
+#define AppVersion "1.1.2"
 #define AppExe "FlowCalendar.exe"
 
 [Setup]
@@ -36,7 +36,7 @@ Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "바탕화면에 바로가기 만들기"; GroupDescription: "추가 작업:"; Flags: unchecked
-Name: "autostart"; Description: "Windows를 켤 때 트레이에서 자동으로 시작"; GroupDescription: "추가 작업:"; Flags: unchecked
+Name: "autostart"; Description: "Windows를 켤 때 트레이에서 자동으로 시작"; GroupDescription: "추가 작업:"
 
 [Files]
 Source: "..\dist\FlowCalendar\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

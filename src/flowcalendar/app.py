@@ -15,7 +15,7 @@ from flowcalendar.data.memo_repo import MemoRepository
 from flowcalendar.data.schedule_repo import ScheduleRepository
 from flowcalendar.data.settings_repo import SettingsRepository
 from flowcalendar.data.todo_repo import TodoRepository
-from flowcalendar.services import auto_backup, autostart, backup
+from flowcalendar.services import auto_backup, autostart, backup, tray_promote
 from flowcalendar.services.ai_service import AIService
 from flowcalendar.services.hotkey import GlobalHotkey
 from flowcalendar.services.task_runner import TaskRunner
@@ -76,6 +76,7 @@ class FlowCalendarApp(QObject):
         self.tray.quit_requested.connect(self.quit)
         self.tray.widget_mode_toggled.connect(self.window.set_widget_mode)
         self.tray.show()
+        self._promote_tray_icon()
         # 트레이를 쓸 수 있을 때만 닫기 = 숨기기. 아니면 닫으면 그냥 종료된다.
         self.window.hide_on_close = self.tray.available
         self.window.set_widget_opacity(saved_opacity(self.settings))
@@ -163,6 +164,18 @@ class FlowCalendarApp(QObject):
         self.window.close()  # 메모 저장은 closeEvent 가 한다
         self.tray.hide()
         QApplication.quit()
+
+    def _promote_tray_icon(self, attempt: int = 0) -> None:
+        """설치본(exe)의 트레이 아이콘을 숨겨진 아이콘(^)이 아니라 작업 표시줄에 바로 보이게 한다.
+        Windows 가 아이콘 항목을 만든 뒤에야 쓸 수 있어 몇 번 재시도하고, 성공하면 다시 하지 않는다."""
+        if not getattr(sys, "frozen", False) or not self.tray.available:
+            return
+        if self.settings.get_bool("tray_promoted"):
+            return
+        if tray_promote.promote():
+            self.settings.set_bool("tray_promoted", True)
+        elif attempt < 5:
+            QTimer.singleShot(3000, lambda: self._promote_tray_icon(attempt + 1))
 
     def _tell_tray_once(self) -> None:
         if not self.settings.get_bool("tray_hint_shown"):

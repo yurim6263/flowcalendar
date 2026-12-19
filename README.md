@@ -1,9 +1,9 @@
 # Flow Calendar
 
-**A local-first Windows desktop calendar** — monthly calendar, to-dos and a memo on one screen, a translucent desktop-widget mode, and optional AI input (bring your own API key). No server, no account: your data stays in a local SQLite file.
+**로컬 우선 Windows 데스크톱 캘린더**입니다. 월간 달력을 중심으로 일정, 할 일(To-Do), 메모를 한 화면에서 관리하고, 바탕화면 위젯 모드와 선택형 AI 입력(내 API 키 사용)을 지원합니다.
+서버·로그인·계정이 없고 **데이터는 내 컴퓨터의 SQLite 파일에만 저장**되어, 인터넷이 없어도 AI를 뺀 모든 기능이 동작합니다.
 
-컴퓨터를 켜는 순간부터 함께하는 **Windows 데스크톱 달력**입니다. 월간 달력을 중심으로 일정, 할 일(To-Do), 메모를 한 화면에서 관리하고, 원하면 AI로 입력을 줄일 수 있습니다.
-**데이터는 내 컴퓨터에만 저장**됩니다(서버·로그인·계정 없음, 인터넷이 없어도 AI를 뺀 모든 기능이 동작).
+_English: a local-first Windows desktop calendar (PySide6 + SQLite) with a translucent desktop-widget mode and optional bring-your-own-key AI input._
 
 ![Flow Calendar 메인 화면](docs/images/main.png)
 

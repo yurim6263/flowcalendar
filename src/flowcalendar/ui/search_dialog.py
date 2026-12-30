@@ -13,7 +13,7 @@ from flowcalendar.ui.backdrop import BackdropDialog
 from flowcalendar.ui.calendar_view import WEEKDAYS
 from flowcalendar.ui.widgets import clear_layout
 
-HINT = "일정·할 일 제목, 메모 내용에서 찾습니다."
+HINT = "일정·할 일 제목, 일정 메모, 메모 내용에서 찾습니다."
 NOTHING = "찾는 내용이 없어요."
 
 

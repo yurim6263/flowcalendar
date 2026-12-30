@@ -267,7 +267,7 @@ QLabel#dialogTitle {{ font-size: 16px; font-weight: 600; }}
 QLabel#hint {{ color: {TEXT_SOFT}; }}
 QLabel#empty {{ color: {TEXT_MUTED}; }}
 
-QLineEdit, QDateEdit, QTimeEdit, QComboBox {{
+QLineEdit, QDateEdit, QTimeEdit, QComboBox, QPlainTextEdit#note {{
     background: {fill(0.85)}; border: 1px solid {FIELD_BORDER};
     border-radius: 10px; padding: 6px 8px;
     selection-background-color: {SELECTION}; selection-color: {TEXT};
@@ -292,7 +292,9 @@ QPushButton#dialogClose {{
     font-size: 17px; color: {TEXT_SOFT};
 }}
 QPushButton#dialogClose:hover {{ background: {SOLID}; color: {ACCENT}; }}
-QLineEdit:focus, QDateEdit:focus, QTimeEdit:focus, QComboBox:focus {{ border: 1px solid {ACCENT}; }}
+QLineEdit:focus, QDateEdit:focus, QTimeEdit:focus, QComboBox:focus, QPlainTextEdit#note:focus {{ border: 1px solid {ACCENT}; }}
+QPushButton#noteLink {{ background: {SOLID}; border: 1px solid {FIELD_BORDER}; border-radius: 6px; padding: 0; }}
+QPushButton#noteLink:hover {{ border: 1px solid {ACCENT}; }}
 QLineEdit::placeholder {{ color: {TEXT_MUTED}; }}
 QTextEdit#memo {{
     background: {MEMO_BG}; border: 1px solid {fill(0.9)}; border-radius: 14px;

@@ -112,6 +112,28 @@ def sparkle_icon(size: int = 20) -> QIcon:
     return QIcon(pixmap)
 
 
+def external_link_icon(color: str, size: int = 28) -> QIcon:
+    """메모칸의 '링크 열기': 네모에서 밖으로 나가는 화살표."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(QPen(QColor(color), size * 0.11, Qt.PenStyle.SolidLine,
+                        Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+    box = QPainterPath()
+    box.moveTo(size * 0.40, size * 0.20)
+    box.lineTo(size * 0.18, size * 0.20)
+    box.lineTo(size * 0.18, size * 0.82)
+    box.lineTo(size * 0.80, size * 0.82)
+    box.lineTo(size * 0.80, size * 0.60)
+    painter.drawPath(box)
+    painter.drawLine(QPointF(size * 0.46, size * 0.54), QPointF(size * 0.84, size * 0.16))
+    painter.drawLine(QPointF(size * 0.60, size * 0.14), QPointF(size * 0.86, size * 0.14))
+    painter.drawLine(QPointF(size * 0.86, size * 0.14), QPointF(size * 0.86, size * 0.40))
+    painter.end()
+    return QIcon(pixmap)
+
+
 def app_icon() -> QIcon:
     icon = QIcon()
     for size in (16, 24, 32, 48, 64, 128, 256):

@@ -3,9 +3,9 @@ import json
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from PySide6.QtCore import QMimeData, QPoint, Qt, Signal
-from PySide6.QtGui import QColor, QDrag
-from PySide6.QtWidgets import QApplication, QFrame, QGridLayout, QLabel, QPushButton, QWidget
+from PySide6.QtCore import QEvent, QMimeData, QPoint, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QCursor, QDrag
+from PySide6.QtWidgets import QApplication, QFrame, QGridLayout, QLabel, QPushButton, QToolTip, QWidget
 
 from flowcalendar.domain.models import Occurrence, Todo
 from flowcalendar.ui import tokens
@@ -15,6 +15,9 @@ WEEKDAYS = ("일", "월", "화", "수", "목", "금", "토")
 CHIP_H = 20
 CHIP_STEP = 22
 CELL_TOP = 34
+TOOLTIP_DELAY_MS = 1000  # 일정에 마우스를 올리고 이만큼 지나면 제목·시간·메모를 보여 준다
+TOOLTIP_NOTE_LINES = 6
+TOOLTIP_LINE_CHARS = 48
 
 
 def _chip_style(color: str, left_round: bool = True, right_round: bool = True) -> str:
@@ -43,8 +46,38 @@ class OccurrenceButton(QPushButton):
         self._press: QPoint | None = None
         self._dragged = False
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)  # 칸마다 수십 개라 Tab 으로 지나가지 않는다 (마우스용)
+        # Qt 기본 말풍선은 지연 시간이 운영체제 값이고 옆 일정으로 옮기면 바로 떠서, 직접 센다
+        self.tooltip_timer = QTimer(self)
+        self.tooltip_timer.setSingleShot(True)
+        self.tooltip_timer.setInterval(TOOLTIP_DELAY_MS)
+        self.tooltip_timer.timeout.connect(self._show_tooltip)
+
+    def event(self, event):
+        if event.type() == QEvent.Type.ToolTip:
+            return True
+        return super().event(event)
+
+    def enterEvent(self, event):
+        self.tooltip_timer.start()
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self._cancel_tooltip()
+        super().leaveEvent(event)
+
+    def hideEvent(self, event):
+        self._cancel_tooltip()
+        super().hideEvent(event)
+
+    def _show_tooltip(self) -> None:
+        QToolTip.showText(QCursor.pos(), self.toolTip(), self)
+
+    def _cancel_tooltip(self) -> None:
+        self.tooltip_timer.stop()
+        QToolTip.hideText()
 
     def mousePressEvent(self, event):
+        self._cancel_tooltip()
         self._dragged = False
         if event.button() == Qt.MouseButton.LeftButton:
             self._press = event.position().toPoint()
@@ -206,6 +239,18 @@ class DayCell(QFrame):
 
     @staticmethod
     def _tooltip(occ: Occurrence) -> str:
+        text = DayCell._tooltip_head(occ)
+        lines = occ.schedule.note.strip().splitlines()
+        if not lines:
+            return text
+        shown = [line if len(line) <= TOOLTIP_LINE_CHARS else line[:TOOLTIP_LINE_CHARS - 1] + "…"
+                 for line in lines[:TOOLTIP_NOTE_LINES]]
+        if len(lines) > TOOLTIP_NOTE_LINES:
+            shown.append("…")
+        return text + "\n\n" + "\n".join(shown)
+
+    @staticmethod
+    def _tooltip_head(occ: Occurrence) -> str:
         if occ.is_multiday:
             days = f"{occ.first_day:%m/%d} ~ {occ.last_day:%m/%d}"
             if occ.all_day:

@@ -80,10 +80,10 @@ class ScheduleRepository:
         return result
 
     def search(self, query: str, today: date, limit: int = 30) -> list[Schedule]:
-        """제목에 query 가 들어 있는 일정(반복 일정은 한 건). 오늘에서 가까운 날짜부터."""
+        """제목이나 메모에 query 가 들어 있는 일정(반복 일정은 한 건). 오늘에서 가까운 날짜부터."""
         rows = self.conn.execute(
             """
-            SELECT * FROM schedules WHERE title LIKE :q ESCAPE '\\'
+            SELECT * FROM schedules WHERE title LIKE :q ESCAPE '\\' OR note LIKE :q ESCAPE '\\'
             ORDER BY ABS(julianday(substr(start_at, 1, 10)) - julianday(:today)), id
             LIMIT :limit
             """,
@@ -147,11 +147,11 @@ class ScheduleRepository:
             """
             INSERT INTO schedules
               (title, start_at, end_at, all_day, color, recurrence, recurrence_until,
-               remind_before_min)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+               remind_before_min, note)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (s.title.strip(), _dt(s.start_at), _dt(s.end_at), int(s.all_day), s.color,
-             s.recurrence, _d(s.recurrence_until), s.remind_before_min),
+             s.recurrence, _d(s.recurrence_until), s.remind_before_min, s.note.strip()),
         )
         return cur.lastrowid
 
@@ -159,12 +159,12 @@ class ScheduleRepository:
         self.conn.execute(
             """
             UPDATE schedules SET title = ?, start_at = ?, end_at = ?, all_day = ?, color = ?,
-              recurrence = ?, recurrence_until = ?, remind_before_min = ?,
+              recurrence = ?, recurrence_until = ?, remind_before_min = ?, note = ?,
               updated_at = datetime('now', 'localtime')
             WHERE id = ?
             """,
             (s.title.strip(), _dt(s.start_at), _dt(s.end_at), int(s.all_day), s.color,
-             s.recurrence, _d(s.recurrence_until), s.remind_before_min, s.id),
+             s.recurrence, _d(s.recurrence_until), s.remind_before_min, s.note.strip(), s.id),
         )
 
     def _mark_deleted(self, schedule_id: int, day: date) -> None:
@@ -219,4 +219,5 @@ class ScheduleRepository:
                 date.fromisoformat(row["recurrence_until"]) if row["recurrence_until"] else None
             ),
             remind_before_min=row["remind_before_min"],
+            note=row["note"],
         )

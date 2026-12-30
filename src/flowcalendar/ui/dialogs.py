@@ -27,6 +27,7 @@ from flowcalendar.domain.models import (
 from flowcalendar.ui import tokens
 from flowcalendar.ui.backdrop import BackdropDialog
 from flowcalendar.ui.calendar_view import WEEKDAYS
+from flowcalendar.ui.note_edit import NoteEdit
 from flowcalendar.ui.todo_row import TodoRow
 from flowcalendar.ui.widgets import RoseCheckBox, RoseComboBox, RoseDateEdit, clear_layout
 
@@ -230,6 +231,7 @@ class ScheduleDialog(BackdropDialog):
         self.until_edit = RoseDateEdit()
         self.until_edit.setCalendarPopup(True)
         self.until_edit.setDisplayFormat("yyyy-MM-dd")
+        self.note_edit = NoteEdit()
 
         form = QFormLayout()
         form.addRow("제목", self.title_edit)
@@ -251,6 +253,7 @@ class ScheduleDialog(BackdropDialog):
         until_row.addWidget(self.has_until)
         until_row.addWidget(self.until_edit, 1)
         form.addRow("", until_row)
+        form.addRow("메모", self.note_edit)
 
         self.error = QLabel()
         self.error.setObjectName("error")
@@ -311,6 +314,7 @@ class ScheduleDialog(BackdropDialog):
             return
         s = occurrence.schedule
         self.title_edit.setText(s.title)
+        self.note_edit.setPlainText(s.note)
         self.date_edit.setDate(QDate(occurrence.date.year, occurrence.date.month, occurrence.date.day))
         last = occurrence.last_day
         self.end_date_edit.setDate(QDate(last.year, last.month, last.day))
@@ -388,6 +392,7 @@ class ScheduleDialog(BackdropDialog):
             recurrence=recurrence,
             recurrence_until=until,
             remind_before_min=None if all_day else self.reminder.currentData(),
+            note=self.note_edit.toPlainText().strip(),
         )
 
     def _on_save(self) -> None:

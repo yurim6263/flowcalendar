@@ -74,6 +74,10 @@ MIGRATIONS = [
     ALTER TABLE todos ADD COLUMN done_at TEXT;
     UPDATE todos SET done_at = datetime('now', 'localtime') WHERE done = 1;
     """,
+    # 4: 일정마다 메모를 적어 둘 수 있게 한다
+    """
+    ALTER TABLE schedules ADD COLUMN note TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 

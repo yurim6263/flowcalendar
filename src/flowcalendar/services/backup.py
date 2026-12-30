@@ -18,7 +18,7 @@ _SECRET_KEY = re.compile(r"key|secret|token|password|credential", re.IGNORECASE)
 # 테이블별로 내보낼 열. 삽입 순서는 외래키(schedules -> recurrence_exceptions)를 따른다.
 TABLES = {
     "schedules": ["id", "title", "start_at", "end_at", "all_day", "color", "recurrence",
-                  "recurrence_until", "remind_before_min", "created_at", "updated_at"],
+                  "recurrence_until", "remind_before_min", "note", "created_at", "updated_at"],
     "recurrence_exceptions": ["id", "schedule_id", "occurrence_date", "is_deleted",
                               "override_title", "override_start_at", "override_end_at"],
     "todos": ["id", "title", "date", "done", "priority", "sort_order", "done_at", "created_at", "updated_at"],

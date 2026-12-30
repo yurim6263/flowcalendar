@@ -20,6 +20,7 @@ class Schedule:
     recurrence_until: date | None = None
     remind_before_min: int | None = None
     id: int | None = None
+    note: str = ""  # 일정에 적어 두는 메모 (링크 포함). 달력에는 표시하지 않고 팝업과 말풍선에서만 보인다
 
 
 @dataclass
